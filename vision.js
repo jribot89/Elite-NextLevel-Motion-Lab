@@ -2,15 +2,26 @@ let detector,loading
 async function pose(){
  if(detector)return detector
  if(!loading)loading=(async()=>{
- const root='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
- const {PoseLandmarker,FilesetResolver}=await import(root+'/+esm')
- return PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(root+'/wasm'),{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1})
+ const root=new URL('./vendor/',document.baseURI).href
+ const {PoseLandmarker,FilesetResolver}=await import(root+'vision_bundle.mjs')
+ return PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(root+'wasm'),{baseOptions:{modelAssetPath:root+'pose_landmarker_lite.task',delegate:'CPU'},runningMode:'VIDEO',numPoses:3})
  })()
  try{return detector=await loading}finally{loading=null}
 }
 let tick=0
+let personLock=null
+let candidates=[]
 function detect(video){
- return detector.detectForVideo(video,tick=Math.max(tick+1,performance.now())).landmarks[0]?.map(p=>({...p,x:p.x*video.videoWidth,y:p.y*video.videoHeight}))
+ const result=detector.detectForVideo(video,tick=Math.max(tick+1,performance.now()))
+ candidates=result.landmarks.map(points=>points.map(p=>({...p,x:p.x*video.videoWidth,y:p.y*video.videoHeight})))
+ const center=p=>({x:(p[23].x+p[24].x)/2,y:(p[23].y+p[24].y)/2})
+ if(!candidates.length)return
+ const origin=personLock||{x:video.videoWidth/2,y:video.videoHeight/2}
+ const best=candidates.reduce((a,b)=>dist(center(a),origin)<dist(center(b),origin)?a:b)
+ const location=center(best)
+ if(personLock&&dist(location,origin)>.25*Math.hypot(video.videoWidth,video.videoHeight))return
+ personLock=location
+ return best
 }
 const patch=document.createElement('canvas'),ctx=patch.getContext('2d',{willReadFrequently:true})
 patch.width=patch.height=65
