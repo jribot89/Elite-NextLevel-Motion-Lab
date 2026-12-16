@@ -40,7 +40,7 @@ function clickSportGround(point){
 const sportMsg=value=>$('sportStatus').textContent=value
 function frameAt(t){
  const frame=nearest(session.raw,t)
- return frame&&Math.abs(frame.t-t)<=.05?bio(frame):null
+ return frame&&Math.abs(frame.t-t)<=.05?bio(frame,config()):null
 }
 function footX(t,side){
  const p=frameAt(t)?.p
@@ -52,7 +52,7 @@ $('autoEvents').onclick=()=>{
  if(!Number.isFinite(sport.ground))return sportMsg('Marca el suelo antes de detectar los eventos.')
  if(session.raw.filter(f=>f.p).length<8)return sportMsg('Realiza el análisis completo de puntos corporales desde el vídeo.')
  if(sport.events.some(e=>e.manual)&&!confirm('¿Conservar los eventos manuales y sustituir los automáticos?'))return
- const frames=session.raw.map(bio)
+ const frames=session.raw.map(f=>bio(f,config()))
  let events=groundEvents(frames,sport.ground,sport.tolerance||8,sportMode,sport.side)
  const manual=sport.events.filter(e=>e.manual)
  events=events.filter(e=>!manual.some(m=>m.type===e.type&&m.side===e.side&&Math.abs(m.t-e.t)<.12))
@@ -141,7 +141,7 @@ $('saveSport').onclick=async()=>{
  if(sport.protocol==='Personalizado'&&!sport.custom?.trim())return sportMsg('Introduce el nombre del protocolo personalizado.')
  const row={...sport,id,sessionId,date:sport.date||new Date().toISOString(),timing:session.timing,scale:session.scale,plane:$('plane').value,results:sportOut(sport,session.scale),method:'v1.2-rc1'}
  const existing=await get('sessions',sessionId)
- const record={...existing,...session,id:sessionId,who:$('who').value||sport.who,what:$('what').value,kg:$('kg').value,notes:$('notes').value,consent:$('consent').checked,c:config(),reps,schema:3,date:existing?.date||row.date,algorithm:algorithmVersion}
+ const record={...existing,...session,id:sessionId,who:$('who').value||sport.who,what:$('what').value,kg:$('kg').value,notes:$('notes').value,consent:$('consent').checked,c:config(),reps,schema:4,date:existing?.date||row.date,algorithm:algorithmVersion}
  const next={...lib,sports:[row,...(lib.sports||[]).filter(s=>s.id!==id)]}
  if(!next.index.some(s=>s.id===sessionId))next.index=[{id:sessionId,title:(row.custom||row.protocol)+' · '+row.date.slice(0,10)},...next.index]
  await tx(st=>{st('sessions').put(record,sessionId);st('videos').put(blob,sessionId);st('lib').put(next,'data')})
@@ -229,7 +229,7 @@ function renderSportBiomech(events,results){
  for(const side of ['L','R']){
    const cycle=results.find(r=>r.side===side&&r.cycleEnd>r.t)
    if(!cycle)continue
-   const frames=session.raw.filter(f=>f.t>=cycle.t&&f.t<=cycle.cycleEnd).map(bio)
+   const frames=session.raw.filter(f=>f.t>=cycle.t&&f.t<=cycle.cycleEnd).map(f=>bio(f,config()))
    const key=$('cycleJoint').value+(side==='L'?'0':'1')
    let previous=null
    g.strokeStyle=side==='L'?'#ffbf6a':'#6defff';g.lineWidth=2;g.beginPath()

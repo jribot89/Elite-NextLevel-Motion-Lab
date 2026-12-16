@@ -1,25 +1,33 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#18181b"><title>Elite Next Level · Motion Lab</title><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="192.png"><link rel="stylesheet" href="style.css"></head>
-<body><header><img src="logo.png" width="148" alt="Elite Next Level"><strong>MOTION LAB</strong><small>v1.2 RC1</small></header><label class="mobileNav">Módulo<select id="mobileNav"></select></label><nav></nav>
+<body><header><img src="logo.png" width="148" alt="Elite Next Level"><strong>MOTION LAB</strong><small>v1.3 RC1</small></header><label class="mobileNav">Módulo<select id="mobileNav"></select></label><nav></nav>
 <main>
 <section id="home">
 <div class="hero"><small>ELITE NEXT LEVEL &nbsp; / &nbsp; LABORATORIO 01</small>
 <h1>Análisis del<br>movimiento<span>.</span></h1>
 <p>Biomecánica 2D y velocidad de ejecución</p>
-<button class="primary" onclick="go(1)">＋ Nuevo análisis</button> <button onclick="go(2)">◉ VBT en directo</button>
+<button class="primary" onclick="go(1)">＋ Nuevo análisis</button> <button onclick="go(2)">◉ VBT en directo</button> <button onclick="go(12)">Análisis de foto</button>
 <svg viewBox="0 0 320 280" aria-hidden="true"><defs><pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#375057" fill="none"/></pattern></defs><rect width="320" height="280" fill="url(#grid)"/><g stroke="#52d8ec" stroke-width="4" fill="none" stroke-linecap="round"><path opacity=".3" d="M145 42L145 144L149 208L147 252H190 M145 42L113 95L151 60"/><path opacity=".5" d="M154 67L116 165L172 198L147 252H190 M154 67L111 114L156 79"/><path d="M150 102L86 189L185 177L147 252H190 M150 102L98 142L143 111"/><circle cx="169" cy="76" r="17"/><path stroke="#ffba65" stroke-width="2" d="M149 181A36 36 0 0 0 169 209 M46 189H229 M148 26V256" stroke-dasharray="4 5"/></g><g fill="white"><circle cx="150" cy="102" r="6"/><circle cx="86" cy="189" r="6"/><circle cx="185" cy="177" r="6"/><circle cx="147" cy="252" r="6"/></g></svg></div>
 <article><h2>Últimas valoraciones</h2><div id="recent"></div></article>
 </section>
+<section id="photo" hidden>
+<h1>Análisis de foto</h1>
+<article><p>Elige una foto del deportista desde el lado o de frente para calcular ángulos proyectados.</p>
+<div class="row"><button id="takePhoto" class="primary">Tomar foto</button><button id="importPhoto">Subir foto</button><button id="photoResume" hidden>Volver a la foto</button></div>
+<input id="photoCamera" type="file" accept="image/*" capture="environment" hidden>
+<input id="photoFile" type="file" accept="image/*" hidden>
+<p id="photoStatus" role="status"></p></article>
+</section>
 <section id="lab" hidden>
 <div class="row"><h2 id="mode"></h2><button id="fresh">＋ Nueva serie</button><button class="primary" id="save">Guardar</button></div>
-<article class="row"><label>Deportista<select id="who"></select></label><label>Ejercicio<select id="what"></select></label><label>Carga · kg<input type="number" id="kg" min="0"></label><label>Plano<select id="plane"><option>Sagital</option><option>Frontal</option><option>Oblicuo</option></select></label></article>
+<article class="row"><label>Deportista<select id="who"></select></label><label>Ejercicio<select id="what"></select></label><label>Carga · kg<input type="number" id="kg" min="0"></label><label>Plano<select id="plane"><option>Sagital</option><option>Frontal</option><option>Oblicuo</option></select></label><label>Sentido sagital<select id="facing"><option value="auto">Por el pie visible</option><option value="left">Hacia la izquierda de la imagen</option><option value="right">Hacia la derecha de la imagen</option></select></label><small id="angleConvention"></small></article>
 <div class="cols"><div>
 <article>
 <div class="row"><button onclick="$('file').click()">↑ Importar vídeo</button><input id="file" type="file" accept="video/*" hidden><button id="cam">Cámara</button><button id="rec" hidden>● Grabar</button><button id="run" class="primary">Analizar</button></div>
 <details><summary>Captura y procesamiento</summary><div class="row"><select id="side"><option value="environment">Trasera</option><option value="user">Frontal</option></select><select id="res"><option>720</option><option>1080</option><option>480</option></select><select id="fps"><option value="auto">Automático 240 / 120 / 60</option><option>240</option><option>120</option><option>60</option><option>30</option></select> FPS <label>Directo<select id="liveMode"><option value="fast">Rápido</option><option value="balanced">Equilibrado</option></select></label><label><input id="ai" type="checkbox" checked> MediaPipe · 33 puntos</label></div><p id="actual"></p><label><input type="checkbox" id="consent"> Consentimiento registrado</label></details>
-<div id="stage"><video id="v" playsinline muted></video><canvas id="layer"></canvas><div id="videoResult" aria-live="off" hidden></div><div id="empty">Importa un vídeo o activa la cámara</div></div>
-<div id="status" role="status">Cámara fija y perpendicular al movimiento.</div>
+<div id="player"><div id="playerViewport"><div id="stage"><video id="v" playsinline muted></video><canvas id="layer"></canvas><div id="videoResult" aria-live="off" hidden></div><div id="empty">Importa un vídeo o activa la cámara</div></div>
+</div><div id="playerControls">
 <input type="range" min="0" max="1" value="0" step=".001" id="seek">
-<div class="row"><button id="play">▶ / Ⅱ</button><button id="back">−1</button><button id="next">+1</button><select id="rate"><option>1</option><option>0.5</option><option>0.25</option></select><b id="time">0.00 s</b><label><input id="overlay" type="checkbox" checked> Capas</label><label><input id="angles" type="checkbox" checked> Ángulos</label><label><input id="videoVbt" type="checkbox" checked> VBT</label><label><input id="videoPeak" type="checkbox"> Pico</label><button id="enlarge">Ampliar</button><button id="fullscreen">Pantalla completa</button><label><input id="landmarks" type="checkbox" checked> Puntos</label><label><input id="bones" type="checkbox" checked> Conexiones</label><button id="allPoints">Mostrar 33 puntos</button></div>
+<div class="row"><button id="play">▶ / Ⅱ</button><button id="back">−1</button><button id="next">+1</button><select id="rate"><option>1</option><option>0.5</option><option>0.25</option></select><b id="time">0.00 s</b><button id="playerExport">Exportar fotograma</button><button id="playerZoom" hidden>Zoom</button><button id="playerBack" hidden>Volver al análisis</button></div></div></div><div id="status" role="status">Cámara fija y perpendicular al movimiento.</div><div class="row"><label><input id="overlay" type="checkbox" checked> Capas</label><label><input id="videoVbt" type="checkbox" checked> VBT</label><label><input id="videoPeak" type="checkbox"> Pico</label><button id="reopenPlayer">Reproductor móvil</button><button id="enlarge">Ampliar</button><button id="fullscreen">Pantalla completa</button><label><input id="landmarks" type="checkbox" checked> Puntos</label><label><input id="bones" type="checkbox" checked> Conexiones</label><button id="allPoints">Mostrar 33 puntos</button></div>
 <div class="row"><select id="tool"><option>Inspeccionar</option><option>Calibrar · 2 puntos</option><option>Marcar carga</option><option>Ángulo · 3 puntos</option><option>Línea / distancia</option><option>Horizontal</option><option>Vertical</option><option>Corregir punto</option><option>Nota</option><option>Eje · origen y destino</option><option>Elegir deportista · toca la cadera</option><option>Seleccionar articulación</option></select><select id="joint"></select><button id="undo">Deshacer</button><label><input type="checkbox" id="mesh"> Cuadrícula</label></div>
 <div class="row"><button id="from">Inicio aquí</button><button id="to">Fin aquí</button><button id="full">Todo</button><small id="span"></small></div>
 </article>
@@ -41,7 +49,7 @@
 <div class="row"><select id="profile"></select><button id="apply">Aplicar</button><button id="addProfile">Guardar como…</button><button id="overwrite">Actualizar</button><button id="rename">Renombrar</button><button id="delProfile">Eliminar</button></div>
 <p>Selecciona una región o toca una articulación para filtrar. Los originales se conservan.</p>
 <div class="cols"><div id="body"></div><div><div class="row"><input id="filter" placeholder="Buscar variable"><button onclick="filterRows('')">Ver todo</button><button onclick="filterRows(' I')">Izquierda</button><button onclick="filterRows(' D')">Derecha</button><button onclick="filterRows('inferior')">Tren inferior</button><button onclick="filterRows('superior')">Tren superior</button><button onclick="toggleAll(true)">Activar</button><button onclick="toggleAll(false)">Desactivar</button><button id="reset">Restablecer</button></div><div id="matrix"></div></div></div></details>
-<article><details><summary>Reconocimiento mediante ejemplos</summary><p>Utiliza una repetición guardada y etiquetada como referencia del ejercicio.</p><button id="patternSave">Guardar ejemplo</button> <button id="patternFind">Buscar coincidencias</button><div id="patternResult" role="status"></div></details><textarea id="notes" placeholder="Observaciones de la serie"></textarea><div class="row"><button id="json">JSON seleccionado</button><button id="all">JSON original</button><button id="csv">CSV</button><button id="png">Fotograma</button><button id="plot">Gráfica</button><button id="original">Vídeo original</button><button id="pdf">Imprimir informe</button></div></article>
+<article><details><summary>Reconocimiento mediante ejemplos</summary><p>Utiliza una repetición guardada y etiquetada como referencia del ejercicio.</p><button id="patternSave">Guardar ejemplo</button> <button id="patternFind">Buscar coincidencias</button><div id="patternResult" role="status"></div></details><textarea id="notes" placeholder="Observaciones de la serie"></textarea><div class="row"><button id="json">JSON seleccionado</button><button id="all">JSON original</button><button id="csv">CSV</button><button id="png">Exportar fotograma</button><button id="plot">Gráfica</button><button id="original">Vídeo original</button><button id="pdf">Imprimir informe</button></div></article>
 </section>
 <section id="catalog" hidden><h1 id="ct"></h1><article><div class="row"><input id="query" placeholder="Buscar por nombre o grupo"><button class="primary" onclick="edit()">＋ Crear</button><button onclick="$('import').click()">Importar JSON</button><input type="file" hidden id="import" accept=".json"><button id="out">Exportar</button><label><input type="checkbox" id="archive"> Archivados</label><label><input type="checkbox" id="fav"> Favoritos</label></div></article><div id="items"></div></section>
 <section id="history" hidden><h1>Historial</h1><input id="search" placeholder="Deportista o ejercicio"><div id="sessions"></div></section>
@@ -83,4 +91,25 @@
 <article><h2>Histórico y VBT</h2><div class="row"><label>Deportista<select id="rmWho"></select></label><label>Ejercicio<select id="rmWhat"></select></label></div><button id="rmSave">Guardar estimación por repeticiones</button> <button onclick="go(8)">Tests y perfil carga-velocidad</button><div id="rmHistory"></div></article></section>
 <footer>TRAIN SMART, LIFT STRONGER, MOVE FASTER, FEEL BETTER.</footer></main>
 <dialog id="editor"><form id="form"><h2 id="et"></h2><input required id="nm" placeholder="Nombre"><input id="group" placeholder="Grupo o categoría"><input id="link" type="url" placeholder="Enlace de demostración"><textarea id="desc" placeholder="Descripción u observaciones"></textarea><button class="primary">Guardar</button> <button type="button" onclick="$('editor').close()">Cancelar</button></form></dialog>
-<script src="engine.js"></script><script src="performance.js"></script><script src="vision.js"></script><script src="store.js"></script><script src="sport-engine.js"></script><script src="camera.js"></script><script src="app.js"></script><script src="sports.js"></script><script src="testing.js"></script></body></html>
+<dialog id="savedFrameDialog"><h2>Fotogramas guardados</h2><ul id="savedFrameList"></ul><form method="dialog"><button>Cerrar</button></form></dialog>
+<dialog id="frameDialog">
+<div class="row"><h2>Exportar fotograma</h2><button id="frameClose">Cerrar</button></div>
+<div id="photoFields" hidden>
+<div class="row">
+<label>Plano<select id="photoPlane"><option>Sagital</option><option>Frontal</option><option>Oblicuo</option></select></label>
+<label>Sentido sagital<select id="photoFacing"><option value="auto">Por el pie visible</option><option value="left">Hacia la izquierda</option><option value="right">Hacia la derecha</option></select></label>
+<label>Deportista<select id="photoWho"></select></label><label>Ejercicio<select id="photoWhat"></select></label>
+<label>Persona en la imagen<select id="photoPerson"></select></label>
+</div>
+<div class="row"><label>Punto<select id="photoPoint"></select></label><button id="photoFix">Corregir punto</button><button id="photoUndo">Restablecer punto</button>
+<label><input id="photoSkeleton" type="checkbox" checked> Esqueleto</label></div>
+<label>Observaciones<input id="photoNotes" type="text"></label><button id="photoOriginal">Descargar foto original</button>
+</div>
+<p id="frameInfo"></p><canvas id="framePreview"></canvas>
+<div class="row"><button id="frameAll">Seleccionar todos</button><button id="frameNone">Deseleccionar todos</button>
+<select id="frameFavorite" aria-label="Configuración favorita"></select><button id="frameSaveFavorite">Guardar favorita</button>
+<button id="frameCustom">Ángulo personalizado · 3 puntos</button></div>
+<div id="frameChoices"></div>
+<div class="row"><button id="frameDownload" class="primary">Descargar PNG</button><button id="frameHistory">Guardar en historial</button></div><p id="frameStatus" role="status"></p>
+</dialog>
+<script src="engine.js"></script><script src="angles.js"></script><script src="performance.js"></script><script src="vision.js"></script><script src="store.js"></script><script src="sport-engine.js"></script><script src="camera.js"></script><script src="app.js"></script><script src="sports.js"></script><script src="testing.js"></script><script src="frame-export.js"></script><script src="mobile-player.js"></script><script src="photo.js"></script></body></html>

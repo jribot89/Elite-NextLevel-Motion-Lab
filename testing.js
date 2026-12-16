@@ -112,13 +112,13 @@ async function buildWorkbook(sessions,tests,person){
    {C:'0.00',D:'0.00',E:'0.00',F:'0.0',G:'0.00',H:'0.00',I:'0.00'})
  if(vbt.rowCount>1)vbt.addConditionalFormatting({ref:'F2:F'+vbt.rowCount,rules:[{type:'colorScale',cfvo:[{type:'min'},{type:'max'}],color:[{argb:'FFE0F3F4'},{argb:'FFF5AE89'}]}]})
  const biomech=sessions.flatMap(s=>s.reps.flatMap((r,i)=>{
-   const frames=s.raw.filter(f=>f.t>=r.start&&f.t<=r.end).map(bio)
-   return Object.keys(s.c.flags||{}).filter(k=>s.c.flags[k]?.includes('6')&&/^(Rodilla|Cadera|Tobillo|Tronco|Codo|Hombro|Pelvis)/.test(k)).flatMap(k=>{
+   const frames=s.raw.filter(f=>f.t>=r.start&&f.t<=r.end).map(f=>bio(f,s.c))
+   return Object.keys(s.c.flags||{}).filter(k=>s.c.flags[k]?.includes('6')&&/^(Rodilla|Cadera|Tobillo|Tibia|Tronco|Codo|Hombro|Pelvis)/.test(k)).flatMap(k=>{
      const x=frames.map(f=>f.m[k]).filter(Number.isFinite)
-     return x.length?[[s.id,i+1,vars[k]?.label||k,Math.min(...x),Math.max(...x)]]:[]
+     return x.length?[[s.id,i+1,vars[k]?.label||k,Math.min(...x),Math.max(...x),null,s.c.angular||'legacy']]:[]
    })
  }))
- const angles=sheet('Biomecánica',['ID','Rep','Variable','Mínimo °','Máximo °','ROM °'],biomech,{D:'0.00',E:'0.00',F:'0.00'})
+ const angles=sheet('Biomecánica',['ID','Rep','Variable','Mínimo °','Máximo °','ROM °','Convención angular'],biomech,{D:'0.00',E:'0.00',F:'0.00'})
  biomech.forEach((r,i)=>angles.getCell('F'+(i+2)).value={formula:'E'+(i+2)+'-D'+(i+2),result:r[4]-r[3]})
  sheet('Sticking Region',['ID','Rep','Mínimo s','Recorrido %','Duración s'],sessions.flatMap(s=>s.reps.flatMap((r,i)=>r.sticking?[[s.id,i+1,r.sticking.minimum.t,r.sticking.minimum.progress,r.sticking.duration]]:[])))
  const columns=['Fecha ISO','Ejercicio','ID test','Real kg','Estimado kg','Métrica','Pendiente','Intercepto','R²','Error m/s','Notas','IDs valoraciones']

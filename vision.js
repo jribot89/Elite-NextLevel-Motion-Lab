@@ -1,11 +1,22 @@
 let detector,loading
+let visionRuntime
+function loadVision(){
+ if(!visionRuntime){
+   const root=new URL('./vendor/',document.baseURI).href
+   visionRuntime=(async()=>{
+     const {PoseLandmarker,FilesetResolver}=await import(root+'vision_bundle.mjs')
+     return {PoseLandmarker,files:await FilesetResolver.forVisionTasks(root+'wasm'),model:root+'pose_landmarker_lite.task'}
+   })().catch(error=>{visionRuntime=null;throw error})
+ }
+ return visionRuntime
+}
+async function createPose(mode){
+ const {PoseLandmarker,files,model}=await loadVision()
+ return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:model,delegate:'CPU'},runningMode:mode,numPoses:3})
+}
 async function pose(){
  if(detector)return detector
- if(!loading)loading=(async()=>{
- const root=new URL('./vendor/',document.baseURI).href
- const {PoseLandmarker,FilesetResolver}=await import(root+'vision_bundle.mjs')
- return PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(root+'wasm'),{baseOptions:{modelAssetPath:root+'pose_landmarker_lite.task',delegate:'CPU'},runningMode:'VIDEO',numPoses:3})
- })()
+ loading??=createPose('VIDEO')
  try{return detector=await loading}finally{loading=null}
 }
 let tick=0
@@ -13,7 +24,7 @@ let personLock=null
 let candidates=[]
 function detect(video){
  const result=detector.detectForVideo(video,tick=Math.max(tick+1,performance.now()))
- candidates=result.landmarks.map(points=>points.map(p=>({...p,x:p.x*video.videoWidth,y:p.y*video.videoHeight})))
+ candidates=scaledLandmarks(result,video.videoWidth,video.videoHeight)
  const center=p=>({x:(p[23].x+p[24].x)/2,y:(p[23].y+p[24].y)/2})
  if(!candidates.length)return
  const origin=personLock||{x:video.videoWidth/2,y:video.videoHeight/2}
@@ -43,4 +54,19 @@ function track(video,ref){
  if(e<error){error=e;match={x:ref.x+i*s,y:ref.y+j*s,tpl:ref.tpl,error}}
  }
  return match
+}
+
+function scaledLandmarks(result,width,height){
+ return result.landmarks.map(points=>points.map(p=>({...p,x:p.x*width,y:p.y*height})))
+}
+async function detectPhoto(image){
+ const model=await createPose('IMAGE')
+ try{
+   const ratio=Math.min(1,1280/Math.max(image.width,image.height))
+   const input=document.createElement('canvas')
+   input.width=Math.round(image.width*ratio);input.height=Math.round(image.height*ratio)
+   input.getContext('2d').drawImage(image,0,0,input.width,input.height)
+   return scaledLandmarks(model.detect(input),image.width,image.height)
+ }
+ finally{model.close()}
 }

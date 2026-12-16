@@ -82,3 +82,41 @@ const make=(t,y)=>{const p=Array(33).fill(null);p[31]={y};p[32]={y};return {t,p}
 const detected=groundEvents([make(0,100),make(.01,99),make(.02,75),make(.03,70),make(.04,100),make(.05,100)],100,5,'jump','B')
 assert.deepEqual(detected.map(x=>[x.type,x.t]),[['takeoff',.02],['contact',.04]])
 console.log('Salto, carrera, cadencia y RM OK')
+const angularSource=require('node:fs').readFileSync('angles.js','utf8')
+const angularEngine=new Function(angularSource+engine+'\nreturn {ankleAngles,shoulderAngle,bio}')()
+for(const sign of [-1,1]){
+ const point=(x,y)=>({x:sign*x,y,visibility:.99})
+ const tilt=d=>Math.tan(d*Math.PI/180)*100
+ const ankle=point(0,0),heel=point(-20,10),toe=point(80,10)
+ for(const degrees of [0,20,-15]){
+   const result=angularEngine.ankleAngles(point(tilt(degrees),-100),ankle,heel,toe)
+   near(result.ankle,degrees);near(result.tibial,degrees)
+ }
+ const shoe=angularEngine.ankleAngles(point(0,-100),ankle,point(-20,0),point(80,tilt(5)))
+ near(shoe.ankle,-5);near(shoe.tibial,0)
+ const shoulder=point(0,0),hip=point(0,100)
+ for(const [elbow,expected] of [[point(0,40),0],[point(40,0),90],[point(0,-40),180],[point(-40,0),-90]]){
+   near(angularEngine.shoulderAngle(shoulder,elbow,hip,sign),expected)
+ }
+ near(angularEngine.shoulderAngle(shoulder,point(10,30),point(20,60),sign),0)
+ const p=Array(33)
+ for(let side=0;side<2;side++){
+   for(const [index,value] of [[11,shoulder],[13,point(40,0)],[23,hip],[25,point(0,-100)],[27,ankle],[29,heel],[31,toe]])p[index+side]=value
+ }
+ const newMetrics=angularEngine.bio({p},{angular:'functional-2d-v1',plane:'Sagital'}).m
+ near(newMetrics.Tobillo0,0);near(newMetrics.Tobillo1,0);near(newMetrics.Hombro0,90);near(newMetrics.Hombro1,90)
+ assert.equal(angularEngine.bio({p},{angular:'functional-2d-v1',plane:'Oblicuo'}).m.Tobillo0,undefined)
+ assert.notEqual(angularEngine.bio({p}).m.Tobillo0,0)
+ p[29]={...p[29],visibility:.2}
+ assert.equal(angularEngine.bio({p},{angular:'functional-2d-v1',plane:'Sagital'}).m.Tobillo0,undefined)
+}
+console.log('Convención funcional, vista reflejada y compatibilidad histórica OK')
+const frontal=Array(33)
+for(const side of [0,1]){
+ const out=side?-1:1
+ for(const [i,x,y] of [[11,out*20,0],[23,out*20,60],[13,out*70,0],[25,out*12,105],[27,out*22,150]])frontal[i+side]={x,y,visibility:.99}
+}
+const frontMetrics=angularEngine.bio({p:frontal},{angular:'functional-2d-v1',plane:'Frontal'}).m
+near(frontMetrics.HombroAbd0,90);near(frontMetrics.HombroAbd1,90)
+assert.ok(frontMetrics.RodillaFrontal0>0&&frontMetrics.RodillaFrontal1>0)
+assert.equal(frontMetrics.Hombro0,undefined)

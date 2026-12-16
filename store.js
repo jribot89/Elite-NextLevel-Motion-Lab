@@ -70,12 +70,16 @@ $('import').onchange=async e=>{
 function historyList(){
  for(let id of ['sessions','recent']){
  let box=$(id);box.replaceChildren()
- for(let item of lib.index.filter(x=>id=='recent'||x.title.toLowerCase().includes($('search').value.toLowerCase())).slice(0,id=='recent'?3:Infinity)){
+ for(let item of [...(lib.photos||[]),...lib.index].filter(x=>id=='recent'||x.title.toLowerCase().includes($('search').value.toLowerCase())).slice(0,id=='recent'?3:Infinity)){
  let a=document.createElement('article');a.className='row'
- a.innerHTML='<h2>'+esc(item.title)+'</h2><button>Abrir</button> <button>Eliminar</button>'
- a.querySelector('button').onclick=()=>openSession(item.id)
- a.lastChild.onclick=async()=>{if(confirm('¿Eliminar valoración y vídeo?')){
+ a.innerHTML='<h2>'+esc(item.title)+'</h2><button>Abrir</button> <button>Fotogramas</button> <button>Eliminar</button>'
+ a.querySelector('button').onclick=()=>item.kind==='photo'?openPhotoAssessment(item.id):openSession(item.id)
+ const frameButton=a.querySelectorAll('button')[1]
+ if(item.kind==='photo')frameButton.remove()
+ else frameButton.onclick=()=>showSavedFrames(item.id)
+ a.lastChild.onclick=async()=>{if(confirm(item.kind==='photo'?'¿Eliminar valoración y foto?':'¿Eliminar valoración y vídeo?')){
  lib.index=lib.index.filter(x=>x.id!=item.id)
+ if(item.kind==='photo')lib.photos=lib.photos.filter(x=>x.id!==item.id)
  await tx(s=>{s('sessions').delete(item.id);s('videos').delete(item.id);s('lib').put(lib,'data')});historyList()}}
  box.append(a)
  }
@@ -85,7 +89,7 @@ function historyList(){
 $('search').oninput=historyList
 $('backup').onclick=async()=>{
  let entries=[]
- for(let {id} of lib.index){
+ for(let {id} of [...lib.index,...(lib.photos||[])]){
  let b=await get('videos',id),reader=new FileReader()
  let url=await new Promise((ok,no)=>{reader.onload=()=>ok(reader.result);reader.onerror=no;reader.readAsDataURL(b)})
  entries.push({id,url,s:await get('sessions',id)})}

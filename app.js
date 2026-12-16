@@ -1,14 +1,14 @@
 const v=$('v'),layer=$('layer'),g=layer.getContext('2d'),msg=s=>$('status').textContent=s,fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—'
 window.onunhandledrejection=e=>alert('Operación interrumpida. '+e.reason?.message)
-const tabs=['Inicio','Nuevo análisis','VBT en directo','Deportistas','Historial','Ejercicios','Comparador','Configuración','Test de rendimiento','Salto','Carrera','Calculadora RM']
+const tabs=['Inicio','Nuevo análisis','VBT en directo','Deportistas','Historial','Ejercicios','Comparador','Configuración','Test de rendimiento','Salto','Carrera','Calculadora RM','Análisis de foto']
 let stream,recorder,busy=false,live=false,blob,url,session,ref,points=[],data=[],reps=[],clock=0,token=0,current=0
-function blank(){return {raw:[],marks:[],start:0,end:null,scale:0,ranges:null}}
+function blank(){return {angular:'functional-2d-v1',raw:[],marks:[],start:0,end:null,scale:0,ranges:null}}
 session=blank()
 function go(n){
  if((busy||stream)&&n!=current)return msg('Detén la captura o el análisis antes de salir.')
  $('mobileNav').value=n
  current=n;live=n==2
- document.querySelectorAll('section').forEach(el=>el.hidden=el.id!=['home','lab','lab','catalog','history','catalog','compare','settings','tests','sport','sport','rm'][n])
+ document.querySelectorAll('section').forEach(el=>el.hidden=el.id!=['home','lab','lab','catalog','history','catalog','compare','settings','tests','sport','sport','rm','photo'][n])
  document.querySelectorAll('nav button').forEach((el,i)=>el.classList.toggle('active',i==n))
  $('mode').textContent=tabs[n]
  if(n==3||n==5){kind=n==3?'people':'ex';$('ct').textContent=tabs[n];$('query').value='';$('archive').checked=$('fav').checked=false;list()}
@@ -18,7 +18,7 @@ function go(n){
  if(n===9||n===10)openSport(n===9?'jump':'run')
  if(n===11)openRM()
  if(n==7)navigator.storage?.estimate?.().then(x=>$('quota').textContent=fmt(x.usage/1e6,1)+' MB utilizados')
- if(n!=1&&n!=2)v.pause()
+ if(n!=1&&n!=2){v.pause();window.closeMobilePlayer?.()}
  window.scrollTo(0,0)
 }
 tabs.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>go(i);document.querySelector('nav').append(b)})
@@ -41,11 +41,15 @@ for(let k in joints){
  for(let i of [0,1])for(let prefix of ['','ω','α'])variable(prefix+k+i,prefix+' '+k+(i?' D':' I')+([' °',' °/s',' °/s²'][['','ω','α'].indexOf(prefix)]),group,!prefix&&group=='inferior'?'0123456':'')
  variable('Δ'+k,'Δ '+k+' I − D °',group)
 }
+for(const [key,label] of Object.entries({Tibia:'Inclinación tibial',HombroAbd:'Hombro abducción/aducción',CaderaSag:'Cadera flexión/extensión',CaderaAbd:'Cadera abducción/aducción',RodillaFrontal:'Rodilla valgo/varo',TroncoSag:'Tronco inclinación sagital',TroncoLat:'Tronco inclinación lateral'})){
+ for(const side of [0,1])variable(key+side,label+' '+(side?'D':'I')+' °',key.startsWith('Hombro')?'superior':'inferior','123456')
+}
 variable('Pelvis','Inclinación pélvica °','','0')
 variable('v','Velocidad','VBT','0123456');variable('a','Aceleración','VBT','36');variable('progress','Recorrido %','VBT','26')
 $('source').innerHTML=opt('obj','Carga externa')+$('joint').innerHTML;$('source').value='23'
-const enabled=(k,i)=>flags[k]?.includes(String(i)),fields=['vmpConfirm','lossMetric','zone','vmin','vmax','stopAlert','target','order','source','axis','sign','min','smooth','limit','warn','plane','sound','volume','toneLow','toneHigh','angles','videoVbt','videoPeak']
-function config(){return {...session.vector,...Object.fromEntries(fields.map(k=>[k,$(k).type=='checkbox'?$(k).checked:$(k).value])),flags:{...flags}}}
+const enabled=(k,i)=>flags[k]?.includes(String(i)),fields=['vmpConfirm','lossMetric','zone','vmin','vmax','stopAlert','target','order','source','axis','sign','min','smooth','limit','warn','plane','facing','sound','volume','toneLow','toneHigh','videoVbt','videoPeak']
+function angleSettings(){return {angular:session.angular||'legacy',plane:$('plane').value,facing:$('facing').value}}
+function config(){return {...angleSettings(),...session.vector,...Object.fromEntries(fields.map(k=>[k,$(k).type=='checkbox'?$(k).checked:$(k).value])),flags:{...flags}}}
 function apply(c){
  if(c.dx!=null)session.vector={dx:c.dx,dy:c.dy}
  for(let k of fields)if(c[k]!=null)$(k)[$(k).type=='checkbox'?'checked':'value']=c[k]
@@ -106,6 +110,7 @@ function calc(){
  $('unit').textContent=stream?'Provisional':u
  $('span').textContent=fmt(session.start)+' – '+(session.end?fmt(session.end):'fin')+' s'
  
+ $('angleConvention').textContent=c.angular==='legacy'?'Convención angular histórica':'Convención funcional · proyección 2D'
  $('analysis').textContent=summary(1);$('trajectory').hidden=!data.length;
  $('stats').innerHTML=[['VMP estimada · '+u,speed(r?.vmp)],['Reps',reps.length],['Máxima · '+u,speed(r?.instantPeak)],['Pérdida',r?.loss==null?'—':fmt(r.loss,1)+' %']].map(([n,x])=>'<div>'+n+'<b>'+x+'</b></div>').join('')
  let old=$('rep').value
@@ -144,9 +149,9 @@ function chart(id,sets,bars=false){
  else if(bars)choose(p.x);else seek(p.t)}
 }
 function draw(){
- let t=stream?clock:(displayTime??v.currentTime),raw=busy?session.raw.at(-1):null,f=raw?bio(raw):nearest(data,t)
+ let t=stream?clock:(displayTime??v.currentTime),raw=busy?session.raw.at(-1):null,f=raw?bio(raw,angleSettings()):nearest(data,t)
  if(!busy&&!stream){
-   if(previewFrame&&Math.abs(previewFrame.t-t)<.001&&(!f||Math.abs(f.t-t)>=.001))f=bio(previewFrame)
+   if(previewFrame&&Math.abs(previewFrame.t-t)<.001&&(!f||Math.abs(f.t-t)>=.001))f=bio(previewFrame,angleSettings())
    else if(f&&Math.abs(f.t-t)>=.001)f=null
  }
  if(f&&Math.abs(f.t-t)>.16)f=null
@@ -166,34 +171,13 @@ function draw(){
  edges.forEach(([a,b],i)=>{if($('bones').checked&&enabled('s'+i,0))line(f.p[a],f.p[b],a%2?'#4fe3ff':'#ffb55b')})
  f.p.forEach((p,i)=>{if($('landmarks').checked&&(enabled('x'+i,0)||enabled('y'+i,0)))dot(p,i%2?'#4fe3ff':'#ffb55b')})
  dot(f.o,'#caff41')
- if($('angles').checked){
-   const placed=[]
-   const size=Math.max(14,w*.034)
-   for(const [key,value] of Object.entries(m)){
-     if(!enabled(key,0)||!Number.isFinite(value))continue
-     const root=key.replace(/[01]$/,'')
-     if(root!=='Pelvis'&&!joints[root])continue
-     const side=key.endsWith('1')?1:0
-     const anchor=f.p[root==='Pelvis'?23:joints[root][1]+side]
-     if(!anchor)continue
-     const label=(root==='Pelvis'?'Pelvis':root+' '+(side?'D':'I'))+' '+Math.round(value)+'°'
-     g.font='bold '+size+'px system-ui'
-     const width=g.measureText(label).width+8
-     const x=Math.max(0,Math.min(w-width,anchor.x+(side?-width:8)))
-     let y=Math.max(size,Math.min(h-4,anchor.y))
-     while(placed.some(p=>x<p.x+p.width&&p.x<x+width&&Math.abs(y-p.y)<size+2)&&y+size<h)y+=size+2
-     if(placed.some(p=>x<p.x+p.width&&p.x<x+width&&Math.abs(y-p.y)<size+2))continue
-     placed.push({x,y,width})
-     g.fillStyle='#111d';g.fillRect(x,y-size,width,size+4)
-     g.fillStyle=side?'#6defff':'#ffd09b';g.fillText(label,x+4,y)
-   }
- }
+
  }
  for(let a of session.marks){
  if(a.t==null&&!$('mesh').checked&&!a.scale&&!a.vector)continue
  if(a.t!=null&&Math.abs(a.t-t)>.05)continue
  let [p,q,r]=a.points;line(p,q);line(q,r);dot(p,'#ffd166')
- if(a.label)text(q||p,a.label)
+ if(a.label&&a.points.length!==3)text(q||p,a.label)
  }
  points.forEach(p=>dot(p,'#fc5'))
  if(ref)dot(ref,'#caff41')
@@ -213,6 +197,7 @@ function loadVideo(b){
  if(url)URL.revokeObjectURL(url);blob=b;v.srcObject=null;v.src=url=URL.createObjectURL(b);v.playbackRate=+$('rate').value
  $('empty').hidden=true
  readFileTiming(b)
+ window.openMobilePlayer?.()
 }
 v.onloadedmetadata=()=>{
  layer.width=v.videoWidth;layer.height=v.videoHeight
@@ -236,7 +221,7 @@ for(let [id,d] of [['back',-1],['next',1]])$(id).onclick=()=>{
 v.ontimeupdate=()=>{if(!stream&&!busy&&!v.requestVideoFrameCallback){displayTime=v.currentTime;previewPose(displayTime);render()}}
 v.onseeking=()=>{displayTime=null;previewFrame=null;audioVideoTime=null;g.clearRect(0,0,layer.width,layer.height)}
 v.onseeked=()=>{if(!busy){previewPose(displayTime??v.currentTime);render()}}
-$('overlay').onchange=$('mesh').onchange=$('bones').onchange=$('landmarks').onchange=$('angles').onchange=$('videoVbt').onchange=$('videoPeak').onchange=draw
+$('overlay').onchange=$('mesh').onchange=$('bones').onchange=$('landmarks').onchange=$('videoVbt').onchange=$('videoPeak').onchange=draw
 $('from').onclick=()=>{if(!session.end||now()<session.end)session.start=now();calc()}
 $('to').onclick=()=>{if(now()>session.start)session.end=now();calc()}
 $('full').onclick=()=>{session.start=0;session.end=null;calc()}
@@ -269,7 +254,7 @@ layer.onclick=e=>{
  if(!stream)v.pause()
  if(typeof clickSportGround==='function'&&clickSportGround(p))return
  if(tool===11){
-   const f=previewFrame&&Math.abs(previewFrame.t-t)<.001?bio(previewFrame):nearest(data,t)
+   const f=previewFrame&&Math.abs(previewFrame.t-t)<.001?bio(previewFrame,angleSettings()):nearest(data,t)
    if(!f)return
    const near=f.p.map((q,i)=>q?{i,d:dist(q,p)}:null).filter(Boolean).sort((a,b)=>a.d-b.d)[0]
    if(near){
@@ -298,7 +283,7 @@ layer.onclick=e=>{
  msg('Carga marcada. Para analizar empieza en este instante o antes.')
  }else{a.key=$('joint').value;f.fix??={};f.fix[a.key]=p}
  }
- if(tool==3)a.label=fmt(angle(b,c,d),1)+'°'
+ if(tool==3)a.angle=true,a.label=fmt(angle(b,c,d),1)+'°'
  if(tool==4)a.label=fmt(dist(b,c)*(session.scale||1))+' '+unit()
  if(tool==5||tool==6){a.t=null;a.points=tool==5?[{x:0,y:p.y},{x:w,y:p.y}]:[{x:p.x,y:0},{x:p.x,y:h}]}
  if(tool==9){
@@ -416,7 +401,7 @@ $('rec').onclick=async()=>{
 }
 $('save').onclick=async()=>{
  if(!blob||busy||stream)return msg('Necesitas una grabación finalizada.')
- let id=session.id||uid(),s={...session,id,c:config(),notes:$('notes').value,schema:3,date:session.date||new Date().toISOString(),algorithm:algorithmVersion,consent:$('consent').checked,who:$('who').value,what:$('what').value,kg:$('kg').value,reps}
+ let id=session.id||uid(),s={...session,id,c:config(),notes:$('notes').value,schema:4,date:session.date||new Date().toISOString(),algorithm:algorithmVersion,consent:$('consent').checked,who:$('who').value,what:$('what').value,kg:$('kg').value,reps}
  let title=[$('who').selectedOptions[0].text,$('what').selectedOptions[0].text,s.kg?s.kg+' kg':'',reps.length+' reps',new Date().toLocaleString('es')].filter(Boolean).join(' · ')
  let index=[{id,title},...lib.index.filter(x=>x.id!=id)]
  await tx(st=>{st('sessions').put(s,id);st('videos').put(blob,id);st('lib').put({...lib,index},'data')})
@@ -435,7 +420,6 @@ $('json').onclick=()=>download('seleccion.json',{unit:unit(),source:$('source').
 $('all').onclick=()=>download('original.json',{...session,c:config(),reps,notes:$('notes').value})
 $('csv').onclick=()=>{let cols=['t',...Object.keys(vars).filter(k=>enabled(k,6))];download('serie.csv',[cols.join(','),...rows(6).map(r=>cols.map(k=>r[k]).join(','))].join('\n'))}
 $('plot').onclick=()=>$('curve').toBlob(b=>download('curva.png',b))
-$('png').onclick=()=>{let a=document.createElement('canvas');a.width=layer.width;a.height=layer.height;let c=a.getContext('2d');c.drawImage(v,0,0);c.drawImage(layer,0,0);a.toBlob(b=>download('analisis.png',b))}
 $('original').onclick=()=>{if(blob)download(blob.name||('serie.'+(blob.type.includes('mp4')?'mp4':'webm')),blob)}
 function summary(i){
  return Object.keys(vars).filter(k=>enabled(k,i)).map(k=>{
@@ -461,7 +445,7 @@ async function compare(){
  const metric=$('compareMetric').value
  for(let i of [0,1]){
  let id=$('pick'+i).value,s=await get('sessions',id),a=motion(s.raw,{...s.c,scale:s.scale}),r=s.reps[$('which'+i).value]
- conditions.push([s.plane||s.c.plane,s.c.source,s.c.axis,s.c.dx,s.c.dy,s.c.sign,!!s.scale].join())
+ conditions.push([s.plane||s.c.plane,s.c.source,s.c.axis,s.c.dx,s.c.dy,s.c.sign,!!s.scale,/^(Tobillo|Tibia|Hombro|Tronco|Cadera|RodillaFrontal|Pelvis)/.test(metric)?(s.c.angular||'legacy'):''].join())
  $('info'+i).textContent=(i?'Naranja':'Azul')+' · '+s.c.plane+' · '+(s.scale?'m/s':'px/s')+' · '+(names[s.c.source]||'Carga')+' · '+fmt(r?.mean)
  if(!r||!metric||!s.scale&&['v','a'].includes(metric)){sets.push([]);continue}
  comparedPhases[i]=r
@@ -647,6 +631,7 @@ $('play').addEventListener('click',()=>{if($('sound').checked)armAudio()?.catch(
 $('enlarge').onclick=()=>$('stage').classList.toggle('expanded')
 $('fullscreen').onclick=async()=>{
  const stage=$('stage')
+ if(typeof mobileScreen!=='undefined'&&mobileScreen.matches){window.openMobilePlayer?.();return}
  if(document.fullscreenElement){await document.exitFullscreen();return}
  try{if(stage.requestFullscreen){await stage.requestFullscreen();return}}catch{}
  stage.classList.toggle('fullOverlay')

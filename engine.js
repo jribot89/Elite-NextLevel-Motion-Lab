@@ -6,7 +6,7 @@ function angle(a,b,c){
 const names='Nariz,Ojo int I,Ojo I,Ojo ext I,Ojo int D,Ojo D,Ojo ext D,Oreja I,Oreja D,Boca I,Boca D,Hombro I,Hombro D,Codo I,Codo D,Muñeca I,Muñeca D,Meñique I,Meñique D,Índice I,Índice D,Pulgar I,Pulgar D,Cadera I,Cadera D,Rodilla I,Rodilla D,Tobillo I,Tobillo D,Talón I,Talón D,Punta I,Punta D'.split(',')
 const edges=[[11,12],[23,24],...[0,1].flatMap(i=>[[11,13],[13,15],[15,17],[15,19],[15,21],[11,23],[23,25],[25,27],[27,29],[29,31],[27,31]].map(pair=>pair.map(n=>n+i)))]
 const joints={Rodilla:[23,25,27],Cadera:[11,23,25],Tobillo:[25,27,31],Codo:[11,13,15],Hombro:[13,11,23],Tronco:[11,23],Muñeca:[13,15,19],Cuello:[7,11,23]}
-function bio(f){
+function bio(f,c){
  let p=names.map((_,i)=>f.fix?.[i]??(f.p?.[i]?.visibility>=.55?f.p[i]:null)),m={}
  p.forEach((v,i)=>{if(v){m['x'+i]=v.x;m['y'+i]=v.y}})
  for(let [k,ids] of Object.entries(joints)){
@@ -18,15 +18,19 @@ function bio(f){
  if(m[k+0]!=null&&m[k+1]!=null)m['Δ'+k]=m[k+0]-m[k+1]
  }
  if(p[23]&&p[24])m.Pelvis=Math.atan2(p[24].y-p[23].y,Math.abs(p[24].x-p[23].x))*180/Math.PI
+ if(c?.angular==='functional-2d-v1')functionalAngles(p,m,c)
  return {p,m,t:f.t,o:f.manual||f.o}
 }
 function motion(raw,c){
- let data=raw.map(bio),scale=c.scale||1,prev
+ let data=raw.map(f=>bio(f,c)),scale=c.scale||1,prev
  for(let f of data){
  let q=c.source=='obj'?f.o:f.p[+c.source],dt=f.t-prev?.t
  if(dt>0&&dt<.25)for(let k of Object.keys(joints))for(let i of [0,1])for(let prefix of ['','ω']){
  let key=prefix+k+i
- if(f.m[key]!=null&&prev.m[key]!=null)f.m[(prefix?'α':'ω')+k+i]=(f.m[key]-prev.m[key])/dt
+ if(f.m[key]!=null&&prev.m[key]!=null){
+   const delta=f.m[key]-prev.m[key]
+   if(c.angular!=='functional-2d-v1'||prefix||Math.abs(delta)<=180)f.m[(prefix?'α':'ω')+k+i]=delta/dt
+ }
  }
  if(q){
  f.q=q
