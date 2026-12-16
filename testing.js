@@ -127,6 +127,17 @@ async function buildWorkbook(sessions,tests,person){
  sheet('1RM estimado',columns,testRows(tests.filter(t=>t.estimated)))
  sheet('Autorregulación',['ID test','Intensidad %','Referencia kg','Propuesta kg'],tests.flatMap(t=>(t.adjustment||[]).map(x=>[t.id,x.percent,x.base,x.target])))
  sheet('Objetivos',['Ejercicio','Variable','Inicial','Objetivo','Dirección','Inicio ISO','Fecha objetivo'],(lib.goals||[]).filter(g=>g.who===$('testWho').value).map(g=>[ex(g.what),g.name,g.start,g.target,g.direction,g.date,g.deadline]))
+ const who=$('testWho').value
+ const from=$('excelFrom').value,to=$('excelTo').value
+ const inPeriod=x=>x.who===who&&(!from||x.date.slice(0,10)>=from)&&(!to||x.date.slice(0,10)<=to)
+ for(const [mode,title] of [['jump','Salto'],['run','Carrera']]){
+   const out=(lib.sports||[]).filter(s=>s.mode===mode&&inPeriod(s))
+   const metrics=[...new Set(out.flatMap(s=>s.results.flatMap(r=>Object.keys(r))))]
+   sheet(title,['ID','Fecha','Protocolo','ID vídeo','Factor temporal','Cadencia archivo FPS',...metrics],
+     out.flatMap(s=>s.results.map(r=>[s.id,s.date,s.protocol,s.sessionId,s.factor,s.timing?.file?.fps,...metrics.map(k=>r[k])])))
+ }
+ sheet('RM por repeticiones',['Fecha','Ejercicio','Carga kg','Reps','RIR','Método','Estimada kg'],
+   (lib.rm||[]).filter(inPeriod).map(r=>[r.date,ex(r.what),r.weight,r.reps,r.rir,r.method,r.estimate]))
  sheet('Metadatos',['ID','m por px','Fuente','Eje','Algoritmo','Calibración'],sessions.map(s=>[s.id,s.scale||null,s.c.source,s.c.axis,s.algorithm||'Histórico',JSON.stringify((s.marks||[]).filter(m=>m.scale))]))
  return addExcelChart(await book.xlsx.writeBuffer(),tests)
 }

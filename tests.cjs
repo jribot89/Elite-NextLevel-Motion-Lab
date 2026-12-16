@@ -61,3 +61,24 @@ assert.ok(enrichReps(linear,[{...trial}],{scale:.005,axis:'Y',sign:1,source:'obj
 const poses=Array.from({length:16},()=>[10,20,30,40])
 assert.equal(patternDistance(poses,poses),0)
 console.log('VMP, pérdida condicionada, regresión y plantillas OK')
+const sportSource=require('node:fs').readFileSync('sport-engine.js','utf8')
+const {estimateRM,plateLoad,jumpResults,runResults,timeQuality,groundEvents}=new Function(sportSource+'\nreturn {estimateRM,plateLoad,jumpResults,runResults,timeQuality,groundEvents}')()
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b)
+near(estimateRM(100,5).Epley,116.66666666666667)
+near(estimateRM(100,5).Brzycki,112.5)
+near(estimateRM(100,3,2).Lombardi,100*5**.1)
+assert.ok(Object.values(estimateRM(100,1)).every(x=>x===100))
+assert.equal(estimateRM(100,36,1),null)
+assert.deepEqual(plateLoad(31,20,[5,3,2.5]),{load:31,plates:[3,2.5]})
+const events=[{type:'contact',t:0,side:'B'},{type:'onset',t:.1,side:'B'},{type:'takeoff',t:.3,side:'B',x:10},{type:'contact',t:.8,side:'B',x:210}]
+const jump=jumpResults(events)[0]
+near(jump.height,.3064578125);near(jump.ground,.3);near(jump.rsimod,jump.height/.2)
+near(jumpResults(events,.5)[0].flight,.25)
+near(jumpResults(events,1,true,.005)[0].distance,1)
+const strideTest=runResults([{type:'contact',side:'L',t:0,x:0},{type:'takeoff',side:'L',t:.2},{type:'contact',side:'R',t:.3,x:100},{type:'contact',side:'L',t:.6,x:200}],1,.01)[0]
+near(strideTest.contact,.2);near(strideTest.flight,.1);near(strideTest.stride,.6);near(strideTest.stepLength,1);near(strideTest.strideLength,2);near(strideTest.cadence,200)
+for(const fps of [30,60,120,240])near(timeQuality(Array.from({length:fps+1},(_,i)=>i/fps)).fps,fps)
+const make=(t,y)=>{const p=Array(33).fill(null);p[31]={y};p[32]={y};return {t,p}}
+const detected=groundEvents([make(0,100),make(.01,99),make(.02,75),make(.03,70),make(.04,100),make(.05,100)],100,5,'jump','B')
+assert.deepEqual(detected.map(x=>[x.type,x.t]),[['takeoff',.02],['contact',.04]])
+console.log('Salto, carrera, cadencia y RM OK')

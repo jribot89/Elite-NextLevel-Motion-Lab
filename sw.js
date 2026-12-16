@@ -1,6 +1,7 @@
-const key='motion-lab-1.1-rc1',base=['./','index.html','app.js','engine.js','performance.js','testing.js','vision.js','store.js','style.css','app.webmanifest','192.png','512.png','logo.png']
+const prefix='motion-lab:'+self.registration.scope+':'
+const key=prefix+'1.2-rc1',base=['./','index.html','app.js','engine.js','sport-engine.js','camera.js','sports.js','performance.js','testing.js','vision.js','store.js','style.css','app.webmanifest','192.png','512.png','logo.png']
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(base)).then(()=>self.skipWaiting()))
-self.onactivate=e=>e.waitUntil(caches.keys().then(a=>Promise.all(a.filter(k=>k.startsWith('motion-lab-')&&k!=key).map(k=>caches.delete(k)))).then(()=>clients.claim()))
+self.onactivate=e=>e.waitUntil(caches.keys().then(a=>Promise.all(a.filter(k=>k.startsWith(prefix)&&k!=key).map(k=>caches.delete(k)))).then(()=>clients.claim()))
 self.onfetch=e=>{
  let u=new URL(e.request.url)
  if(e.request.method!='GET'||!(u.href.startsWith(self.registration.scope)))return

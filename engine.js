@@ -5,7 +5,7 @@ function angle(a,b,c){
 }
 const names='Nariz,Ojo int I,Ojo I,Ojo ext I,Ojo int D,Ojo D,Ojo ext D,Oreja I,Oreja D,Boca I,Boca D,Hombro I,Hombro D,Codo I,Codo D,Muñeca I,Muñeca D,Meñique I,Meñique D,Índice I,Índice D,Pulgar I,Pulgar D,Cadera I,Cadera D,Rodilla I,Rodilla D,Tobillo I,Tobillo D,Talón I,Talón D,Punta I,Punta D'.split(',')
 const edges=[[11,12],[23,24],...[0,1].flatMap(i=>[[11,13],[13,15],[15,17],[15,19],[15,21],[11,23],[23,25],[25,27],[27,29],[29,31],[27,31]].map(pair=>pair.map(n=>n+i)))]
-const joints={Rodilla:[23,25,27],Cadera:[11,23,25],Tobillo:[25,27,31],Codo:[11,13,15],Hombro:[13,11,23],Tronco:[11,23]}
+const joints={Rodilla:[23,25,27],Cadera:[11,23,25],Tobillo:[25,27,31],Codo:[11,13,15],Hombro:[13,11,23],Tronco:[11,23],Muñeca:[13,15,19],Cuello:[7,11,23]}
 function bio(f){
  let p=names.map((_,i)=>f.fix?.[i]??(f.p?.[i]?.visibility>=.55?f.p[i]:null)),m={}
  p.forEach((v,i)=>{if(v){m['x'+i]=v.x;m['y'+i]=v.y}})
@@ -93,8 +93,8 @@ function windowPeak(samples,sign){
  }
  return Number.isFinite(peak)?peak:null
 }
-function pairPhases(data,reps,min,order,live){
- const descents=phases(data,min,live,-1)
+function pairPhases(data,reps,min,order,live,manual){
+ const descents=manual||phases(data,min,live,-1)
  const before=order!='after'
  for(let i=0;i<reps.length;i++){
    const r=reps[i]

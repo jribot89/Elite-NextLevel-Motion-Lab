@@ -6,3 +6,26 @@ main{width:min(94%,1250px);margin:20px auto}button,select,input,textarea{font:in
 .testrow{display:block;padding:8px;border-top:1px solid #ced8db}#testSeries{max-height:300px;overflow:auto}#testResult{overflow:auto}
 .mobileNav{display:none}
 @media(max-width:600px){nav{display:none}.mobileNav{display:flex;align-items:center;gap:12px;padding:8px 4%;position:sticky;top:0;z-index:5;background:#eef3f4}.mobileNav select{flex:1}}
+
+/* Motion Lab dark palette, with high contrast data surfaces. */
+body{background:#121920;color:#ecf4f6;color-scheme:dark}
+main{color:#eaf3f6}
+article,.card,dialog,nav,.mobileNav{background:#1b2731;color:#eef6f7;border-color:#3e565f}
+label,small,p,summary,th,td:first-child{color:#c3d6dc}
+button,select,input,textarea{background:#223641;color:#e5f4f9;border-color:#58737d}
+a{color:#83ddf0}
+th,td:first-child,.phase,#status,#cal,#stats div,#numbers div{background:#263b45;color:#e8f4f7}
+#curve,#bars,#both{background:#dfedf0;border-radius:10px}
+.tableScroll{overflow:auto}
+.eventRow{margin:8px 0;padding:8px;border-top:1px solid #48616c}
+#videoResult{position:absolute;z-index:2;left:8px;bottom:8px;padding:8px 12px;border-radius:8px;background:#10232beb;color:#fff;font-weight:700;pointer-events:none}
+#videoResult[data-zone=below]{background:#8c2924}
+#videoResult[data-zone=inside]{background:#175c3a}
+#videoResult[data-zone=above]{background:#105473}
+#stage.expanded,#stage.fullOverlay{max-width:none!important}
+#stage.fullOverlay{position:fixed;inset:0;z-index:80;display:grid;place-content:center;background:#000;overflow:visible}
+#stage.fullOverlay video{max-width:100vw;max-height:100dvh}
+#stage.fullOverlay #layer{object-fit:contain}
+body:has(#stage.fullOverlay) #fullscreen{position:fixed;z-index:81;top:10px;right:10px}
+#framesGallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#framesGallery figure{margin:0;padding:6px;border:1px solid #58737d;border-radius:8px}
